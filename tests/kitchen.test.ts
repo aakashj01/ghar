@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Checklist, Grocery, OwnRecipe, ShoppingItem, Tick } from '../src/data/types';
-import { expiryState, isLow, shoppingList, tickShopping, untickShopping } from '../src/domain/kitchen';
+import { expiryState, isLow, parseLine, shoppingList, tickShopping, untickShopping } from '../src/domain/kitchen';
 import { CATALOGUE, convertItem, ingredientKey } from '../src/domain/ingredients';
 import { cookPlan, matchRecipe, rankRecipes } from '../src/domain/recipes';
 import { RECIPES } from '../src/domain/recipe-data';
@@ -58,6 +58,12 @@ describe('stock and shopping', () => {
     expect(tickShopping({ id: 's', name: 'Onion', qty: 1, unit: 'kg', auto: false }, [pyaz], T).grocery).toMatchObject({ id: pyaz.id, qty: 2 });
   });
 });
+
+test.each([
+  ['atta 5 kg', { name: 'Atta', qty: 5, unit: 'kg' }], ['2 kg onions', { name: 'Onions', qty: 2, unit: 'kg' }], ['Milk 500ml', { name: 'Milk', qty: 500, unit: 'ml' }],
+  ['2 lemons', { name: 'Lemons', qty: 2, unit: 'pcs' }], ['maggi 4 packets', { name: 'Maggi', qty: 4, unit: 'packet' }], ['1.5 litre oil', { name: 'Oil', qty: 1.5, unit: 'L' }],
+  ['candles', { name: 'Candles', qty: null, unit: 'pcs' }], ['paneer', { name: 'Paneer', qty: 200, unit: 'g' }], ['7up', { name: '7up', qty: null, unit: 'pcs' }],
+])('typing "%s"', (line, want) => expect(parseLine(line)).toEqual(want));
 
 describe('ingredient names', () => {
   test.each([

@@ -27,6 +27,8 @@ describe('milk', () => {
     expect(supplyMonth(changed, [], '2026-12', '2026-12-31').amount).toBe(15 * 66 + 16 * 2 * 70);
     expect(planOn(changed, '2026-12-15')!.rate).toBe(66);
     expect(withPlan(changed, { from: '2026-12-16', qty: 1, rate: 71 }).plans).toHaveLength(2);
+    // Correcting from an earlier day replaces everything after it, not just the gap.
+    expect(planOn(withPlan(changed, { from: '2026-12-10', qty: 1, rate: 68 }), '2026-12-20')!.rate).toBe(68);
   });
   test('nothing before the first day or after the last', () => {
     const s = { ...milk, plans: [{ from: '2026-12-10', qty: 1, rate: 60 }], endDate: '2026-12-12' };

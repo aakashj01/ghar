@@ -62,3 +62,20 @@ test('a failed write is reported', async () => {
   await s.settled();
   expect(s.problem.value).toBe(null);
 });
+test('a dropped connection is reopened, and the retry writes the newest version', async () => {
+  const s = createStore(); await s.open();
+  const { IDBDatabase } = await import('fake-indexeddb');
+  const real = IDBDatabase.prototype.transaction;
+  let drops = 1;
+  const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: any, ...a: any[]) {
+    if (drops-- > 0) throw new DOMException('Connection lost', 'InvalidStateError');
+    return (real as any).apply(this, a);
+  });
+  s.put('supplies', milk); // dropped, retried
+  s.put('supplies', { ...milk, name: 'Newer' }); // goes straight through
+  await s.settled();
+  spy.mockRestore();
+  expect(s.problem.value).toBe(null);
+  const again = createStore(); await again.open();
+  expect(again.get('supplies', 'm')!.name).toBe('Newer');
+});

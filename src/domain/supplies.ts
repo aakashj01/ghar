@@ -11,9 +11,9 @@ export function latestPlan<P extends { from: string }>(plans: P[], date: string)
 export const planOn = (s: Supply, date: string): SupplyPlan | undefined =>
   s.endDate && date > s.endDate ? undefined : latestPlan(s.plans, date);
 
-/** Adds a plan, replacing one that starts the same day. Earlier days keep their old plan. */
+/** Makes a plan apply from its date onwards. Earlier days keep what they had. */
 export function withPlan<T extends { plans: { from: string }[] }>(s: T, plan: T['plans'][number]): T {
-  return { ...s, plans: [...s.plans.filter((p) => p.from !== plan.from), plan].sort((a, b) => a.from.localeCompare(b.from)) };
+  return { ...s, plans: [...s.plans.filter((p) => p.from < plan.from), plan] };
 }
 export const startOf = (s: { plans: { from: string }[] }) => s.plans.reduce((a, p) => (p.from < a ? p.from : a), '9999-12-31');
 

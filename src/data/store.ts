@@ -10,7 +10,7 @@ export function createStore() {
   const maps = Object.fromEntries(COLLECTIONS.map((c) => [c, signal(new Map<string, Rec>())])) as Record<Coll, Signal<Map<string, Rec>>>;
   const problem = signal<Problem>(null);
   let db: Db | null = null;
-  let queue: Promise<void> = Promise.resolve();
+  let pending: Promise<void> = Promise.resolve();
   let journal: Map<string, { c: Coll; id: string; before?: Rec }> | null = null;
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ghar');
 
@@ -26,11 +26,19 @@ export function createStore() {
     if (!rows.length) return;
     setInMemory(rows);
     channel?.postMessage(rows);
-    queue = queue.then(async () => {
-      if (!db) return;
-      try { await db.write(rows); if (problem.value === 'write-failed') problem.value = null; }
-      catch { problem.value = 'write-failed'; }
-    });
+    if (db) pending = Promise.all([pending, persist(db, rows)]).then(() => {});
+  }
+  async function persist(to: Db, rows: Row[]) {
+    try {
+      try { await to.write(rows); }
+      catch {
+        // iOS drops the connection while the app is in the background. Reconnect and write
+        // what these records are now, so a late retry cannot put back something older.
+        await to.reconnect();
+        await to.write(rows.map(({ c, r }) => ({ c, r: maps[c].value.get(r.id) ?? r })));
+      }
+      if (problem.value === 'write-failed') problem.value = null;
+    } catch { problem.value = 'write-failed'; }
   }
   function save(c: Coll, r: Omit<Rec, 'updatedAt'>) {
     const before = maps[c].value.get(r.id);
@@ -72,7 +80,7 @@ export function createStore() {
     importRecords(records: Records) {
       commit(COLLECTIONS.flatMap((c) => (records[c] as Rec[]).map((r) => ({ c, r }))));
     },
-    settled: () => queue,
+    settled: () => pending,
   };
   return api;
 }

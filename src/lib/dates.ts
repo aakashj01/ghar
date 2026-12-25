@@ -48,12 +48,12 @@ export const weekdayName = (d: string) => weekdayFmt.format(toDate(d));
 export const shortDate = (d: string, today: string) =>
   (d.slice(0, 4) === today.slice(0, 4) ? shortFmt : yearFmt).format(toDate(d));
 
-/** "today", "tomorrow", "Sunday", then a date. */
+/** "today", "tomorrow", "Sun" within the week either side, then a date. */
 export function relativeDay(d: string, today: string): string {
   const n = daysBetween(today, d);
   if (n === 0) return 'today';
   if (n === 1) return 'tomorrow';
   if (n === -1) return 'yesterday';
-  if (n > 1 && n < 7) return shortWeekdayFmt.format(toDate(d));
+  if (Math.abs(n) < 7) return shortWeekdayFmt.format(toDate(d));
   return shortDate(d, today);
 }

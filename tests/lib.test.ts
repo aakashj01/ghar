@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addDays, addMonths, dateOf, daysBetween, daysInMonth, monthEnd, monthOf, shiftMonth } from '../src/lib/dates';
+import { addDays, addMonths, dateOf, daysBetween, daysInMonth, monthEnd, monthOf, relativeDay, shiftMonth } from '../src/lib/dates';
 import { convert, qtyText } from '../src/lib/units';
 import { round2, rupees } from '../src/lib/format';
 
@@ -48,4 +48,9 @@ test('rupees use Indian grouping and drop empty paise', () => {
   expect(rupees(-20)).toBe('-₹20');
   expect(round2(0.1 + 0.2)).toBe(0.3);
   expect(round2(1.005)).toBe(1.01);
+});
+test('days are named the way people say them', () => {
+  const say = (d: string) => relativeDay(d, '2026-12-25');
+  expect(['2026-12-25', '2026-12-26', '2026-12-24', '2026-12-27', '2026-12-22', '2026-12-18', '2027-01-05'].map(say))
+    .toEqual(['today', 'tomorrow', 'yesterday', 'Sun', 'Tue', '18 Dec', '5 Jan 2027']);
 });

@@ -71,3 +71,16 @@ export function untickShopping(item: ShoppingItem, groceries: Grocery[]) {
     item: u?.auto ? undefined : { ...item, boughtOn: undefined, undo: undefined, groceryId: gone ? undefined : item.groceryId },
   };
 }
+
+/** Understands "atta 5 kg" and "2 kg onions". */
+export function parseLine(line: string): Pick<ShoppingItem, 'name' | 'qty' | 'unit'> {
+  const u = '(kg|kgs|g|gm|gms|grams?|l|ltr|litres?|liters?|ml|dozen|packets?|pkt|bunch(?:es)?|pcs|pieces?)?';
+  const m = new RegExp(`^(.+?)\\s+(\\d+(?:\\.\\d+)?)\\s*${u}$`, 'i').exec(line.trim()) ?? null;
+  const k = m ? null : new RegExp(`^(\\d+(?:\\.\\d+)?)\\s*${u}\\s+(.+)$`, 'i').exec(line.trim());
+  const [name, qty, unit] = m ? [m[1], m[2], m[3]] : k ? [k[3], k[1], k[2]] : [line.trim(), null, null];
+  const s = unit?.toLowerCase();
+  const known: Unit | undefined = !s ? undefined : s.startsWith('kg') ? 'kg' : s.startsWith('g') ? 'g' : s === 'ml' ? 'ml' : s.startsWith('l') ? 'L'
+    : s === 'dozen' ? 'dozen' : s.startsWith('pack') || s === 'pkt' ? 'packet' : s.startsWith('bunch') ? 'bunch' : 'pcs';
+  const cat = catalogueItem(ingredientKey(name));
+  return { name: name[0] ? name[0].toUpperCase() + name.slice(1) : name, qty: qty ? Number(qty) : cat?.buyQty ?? null, unit: known ?? (qty ? 'pcs' : cat?.unit ?? 'pcs') };
+}

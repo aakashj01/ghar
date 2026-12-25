@@ -3,7 +3,7 @@ import type { Coll, Rec } from './types';
 const NAME = 'ghar', STORE = 'records';
 export interface Row { c: Coll; r: Rec }
 
-export interface Db { loadAll(): Promise<Row[]>; write(rows: Row[]): Promise<void> }
+export interface Db { loadAll(): Promise<Row[]>; write(rows: Row[]): Promise<void>; reconnect(): Promise<void> }
 
 function connect(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -17,21 +17,20 @@ function connect(): Promise<IDBDatabase> {
 
 export async function openDb(): Promise<Db> {
   let conn = await connect();
-  const attempt = <T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T> | void) =>
-    new Promise<T>((resolve, reject) => {
-      const tx = conn.transaction(STORE, mode);
-      const req = run(tx.objectStore(STORE));
-      tx.oncomplete = () => resolve(req ? req.result : (undefined as T));
-      tx.onabort = tx.onerror = () => reject(tx.error);
-    });
-  // iOS drops the connection while the app is in the background: reconnect once and retry.
-  const withRetry = async <T>(fn: () => Promise<T>) => {
-    try { return await fn(); } catch { conn = await connect(); return fn(); }
-  };
   return {
-    loadAll: () => withRetry(() => attempt<Row[]>('readonly', (s) => s.getAll())),
-    write: (rows) => withRetry(() => attempt<void>('readwrite', (s) => {
+    loadAll: () => new Promise((resolve, reject) => {
+      const req = conn.transaction(STORE).objectStore(STORE).getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }),
+    write: (rows) => new Promise((resolve, reject) => {
+      const tx = conn.transaction(STORE, 'readwrite'), s = tx.objectStore(STORE);
+      tx.oncomplete = () => resolve();
+      tx.onabort = tx.onerror = () => reject(tx.error);
       for (const row of rows) s.put(row, `${row.c}/${row.r.id}`);
-    })),
+      // Finish now: a page closed right after a tap would otherwise abandon the change.
+      tx.commit?.();
+    }),
+    async reconnect() { conn = await connect(); },
   };
 }
