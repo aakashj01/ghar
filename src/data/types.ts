@@ -1,7 +1,7 @@
 /** Every stored thing. Deletes are kept as tombstones so a merge cannot bring them back. */
 export interface Rec { id: string; updatedAt: number; deleted?: boolean }
 
-export type Unit = 'g' | 'kg' | 'ml' | 'L' | 'pcs' | 'dozen' | 'packet' | 'bunch';
+export type Unit = 'g' | 'kg' | 'ml' | 'L' | 'pcs' | 'dozen' | 'packet' | 'bunch' | 'tsp' | 'tbsp';
 
 /** A usual quantity and rate that applies from a date until the next plan starts. */
 export interface SupplyPlan { from: string; qty: number; rate: number }
@@ -38,7 +38,7 @@ export interface Grocery extends Rec {
 export interface ShoppingItem extends Rec {
   name: string; qty: number | null; unit: Unit; groceryId?: string; boughtOn?: string;
   /** What ticking changed, so unticking can put it back exactly. */
-  undo?: { added: number; expiry?: string; created: boolean };
+  undo?: { added: number; expiry?: string; created: boolean; auto: boolean };
 }
 
 export type Diet = 'veg' | 'egg' | 'nonveg';

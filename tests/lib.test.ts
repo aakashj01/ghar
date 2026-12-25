@@ -38,6 +38,8 @@ test('quantities read naturally', () => {
   expect(qtyText(2, 'packet')).toBe('2 packets');
   expect(qtyText(2, 'bunch')).toBe('2 bunches');
   expect(qtyText(3, 'pcs')).toBe('3');
+  expect(qtyText(1.5, 'tsp')).toBe('1½ tsp');
+  expect(qtyText(0.5, 'pcs')).toBe('½');
   expect(qtyText(0, 'kg')).toBe('0 kg');
 });
 test('rupees use Indian grouping and drop empty paise', () => {
